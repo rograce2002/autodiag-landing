@@ -270,6 +270,9 @@
       function addReview(item) {
         var li = document.createElement("li");
         li.className = "review";
+        if (typeof item.locale === "string" && /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$/.test(item.locale)) {
+          li.lang = item.locale;
+        }
         var head = document.createElement("div");
         head.className = "review-head";
         var st = document.createElement("span");
@@ -297,7 +300,8 @@
         return item && typeof item === "object" &&
           Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 &&
           typeof item.comment === "string" && item.comment.trim() !== "" &&
-          typeof item.displayName === "string" && item.displayName.trim() !== "";
+          item.app === "autodiag" && item.comment.length <= 1000 &&
+          typeof item.displayName === "string" && item.displayName.trim() !== "" && item.displayName.length <= 40;
       }
 
       var controller = typeof AbortController === "function" ? new AbortController() : null;
