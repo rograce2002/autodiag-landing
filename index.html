@@ -127,6 +127,36 @@
       padding-top: 1.5rem;
       border-top: 1px solid #e2e8f0;
     }
+    .reviews {
+      margin-top: 1.75rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    .reviews h2 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue-deep);
+    }
+    .reviews-note {
+      margin-top: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--gray-500);
+    }
+    .reviews ul { list-style: none; margin-top: 0.9rem; display: grid; gap: 0.75rem; }
+    .review {
+      background: var(--gray-50);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      color: var(--gray-700);
+    }
+    .review-head { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; color: var(--gray-500); }
+    .review-stars { color: var(--violet); letter-spacing: 2px; font-size: 0.95rem; }
+    .review-text { margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.5; }
+    .review-name { margin-top: 0.45rem; font-size: 0.85rem; font-weight: 700; color: var(--blue-deep); }
     .guide h2 {
       font-size: 0.8rem;
       font-weight: 700;
@@ -194,6 +224,14 @@
           <li>Connectez-vous pour commencer.</li>
         </ol>
       </section>
+
+      <!-- Avis approuvés par ExpertDiag, chargés depuis expertdiag-congo.com.
+           La section reste masquée si l'appel échoue ou s'il n'y a aucun avis. -->
+      <section class="reviews" id="reviews" aria-labelledby="reviews-title" hidden>
+        <h2 id="reviews-title">Avis des utilisateurs</h2>
+        <p class="reviews-note">Avis envoyés depuis l'application, relus et validés par ExpertDiag avant publication.</p>
+        <ul id="reviews-list"></ul>
+      </section>
     </div>
 
     <footer>
@@ -206,5 +244,82 @@
       <p class="legal">Google Play, le logo Google Play et Android sont des marques de Google LLC.</p>
     </footer>
   </div>
+  <script>
+    (function () {
+      var section = document.getElementById("reviews");
+      var list = document.getElementById("reviews-list");
+      if (!section || !list || typeof fetch !== "function") return;
+
+      function stars(n) {
+        var out = "";
+        for (var i = 1; i <= 5; i++) out += i <= n ? "★" : "☆";
+        return out;
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "";
+        try {
+          return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function addReview(item) {
+        var li = document.createElement("li");
+        li.className = "review";
+        var head = document.createElement("div");
+        head.className = "review-head";
+        var st = document.createElement("span");
+        st.className = "review-stars";
+        st.setAttribute("role", "img");
+        st.setAttribute("aria-label", "Note : " + item.rating + " sur 5");
+        st.textContent = stars(item.rating);
+        var date = document.createElement("span");
+        date.textContent = formatDate(item.createdAt);
+        head.appendChild(st);
+        head.appendChild(date);
+        var text = document.createElement("p");
+        text.className = "review-text";
+        text.textContent = "« " + item.comment + " »";
+        var name = document.createElement("p");
+        name.className = "review-name";
+        name.textContent = item.displayName;
+        li.appendChild(head);
+        li.appendChild(text);
+        li.appendChild(name);
+        list.appendChild(li);
+      }
+
+      function valid(item) {
+        return item && typeof item === "object" &&
+          Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 &&
+          typeof item.comment === "string" && item.comment.trim() !== "" &&
+          typeof item.displayName === "string" && item.displayName.trim() !== "";
+      }
+
+      var controller = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+      fetch("https://expertdiag-congo.com/api/testimonials/?app=autodiag", {
+        method: "GET",
+        credentials: "omit",
+        signal: controller ? controller.signal : undefined
+      })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (timer) clearTimeout(timer);
+          if (!data || data.demo === true || !Array.isArray(data.items)) return;
+          var items = data.items.filter(valid).slice(0, 6);
+          if (items.length === 0) return;
+          items.forEach(addReview);
+          section.hidden = false;
+        })
+        .catch(function () {
+          if (timer) clearTimeout(timer);
+        });
+    })();
+  </script>
 </body>
 </html>
